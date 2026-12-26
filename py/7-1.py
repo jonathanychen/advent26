@@ -1,106 +1,52 @@
-from collections import defaultdict
-import math
 import sys
 
-def parse_input(filename: str) -> dict[int, set[int]]:
-    data: dict[int, set[int]] = defaultdict(set)
-    return data
+def parse_input(filename: str) -> tuple[
+    dict[str, tuple[int,int]], 
+    dict[str, tuple[str,int,int]], 
+    dict[str, tuple[str,str]]
+]:
+    locs = {}
+    rel_locs = {}
+    btwn_locs = {}
 
-def solve() -> int:
-    graph = parse_input("../inputs/test.txt")
+    with open(filename, 'r') as f:
+        for line in f.readlines():
+            tokens = line.split()
+            if len(tokens) == 0:
+                continue
 
-    n = int(math.sqrt(len(graph)))
+            id_, _, rule = tokens[:3]
+            if rule == "at":
+                x, y = tokens[3].split(",")
+                locs[id_] = (int(x), int(y))
+            elif rule == "between":
+                a, b = tokens[3], tokens[5]
+                btwn_locs[id_] = (a, b)
+            else:
+                dx, dy = rule.split(",")
+                rel_locs[id_] = (tokens[4], int(dx), int(dy))
 
-    types = {
-        "corner": set(),
-        "edge": set(),
-        "inner": set() 
-    }
+    return locs, rel_locs, btwn_locs
 
-    for node, conns in graph.items():
-        if len(conns) == 2:
-            types["corner"].add(node)
-        elif len(conns) == 3:
-            types["edge"].add(node)
-        elif len(conns) == 4:
-            types["inner"].add(node)
+def solve() -> tuple[int, int]:
+    locs, rels, btwns = parse_input("../inputs/7.txt")
 
-    grid = [[-1] * n for _ in range(n)]
+    def lookup(loc_id: str) -> tuple[int, int]:
+        if loc_id in locs:
+            return locs[loc_id]
+        elif loc_id in rels:
+            rel_id, rel_dx, rel_dy = rels[loc_id]
+            rel_x, rel_y = lookup(rel_id)
+            return rel_x + rel_dx, rel_y + rel_dy
+        elif loc_id in btwns:
+            p1_id, p2_id = btwns[loc_id]
+            p1_x, p1_y = lookup(p1_id)
+            p2_x, p2_y = lookup(p2_id)
+            return (p1_x + p2_x) // 2, (p1_y + p2_y) // 2
 
-    def iscorner(i, j):
-        return (
-            (i == 0 and j == 0) or
-            (i == 0 and j == n - 1) or 
-            (i == n - 1 and j == 0) or 
-            (i == n - 1 and j == n - 1)
-        )
+        raise ValueError("something wacky here")
 
-    def isedge(i, j):
-        return i == 0 or i == n - 1 or j == 0 or j == n - 1
-
-    def inbounds(i, j):
-        return 0 <= i < n and 0 <= j < n
-
-    def valid_candidate(i, j, node):
-        if inbounds(i - 1, j) and node not in graph[grid[i-1][j]]:
-            return False
-        if inbounds(i, j - 1) and node not in graph[grid[i][j-1]]:
-            return False
-
-        return True
-
-    def next_coords(i, j):
-        curr = i * n + j
-        nxt = curr + 1
-        return nxt // n, nxt % n
-
-    def backtrack(i, j, remaining):
-        # Base completion case
-        if i == n and j == 0:
-            return True
-
-        if iscorner(i, j):
-            candidates = remaining["corner"]
-            for nxt in candidates:
-                if valid_candidate(i, j, nxt):
-                    grid[i][j] = nxt
-                    remaining["corner"].remove(nxt)
-                    ni, nj = next_coords(i, j)
-                    result = backtrack(ni, nj, remaining)
-                    if result:
-                        return True 
-                    remaining["corner"].add(nxt)
-                    grid[i][j] = -1
-        elif isedge(i, j):
-            candidates = remaining["edge"]
-            for nxt in candidates:
-                if valid_candidate(i, j, nxt):
-                    grid[i][j] = nxt
-                    remaining["edge"].remove(nxt)
-                    ni, nj = next_coords(i, j)
-                    result = backtrack(ni, nj, remaining)
-                    if result:
-                        return True 
-                    remaining["edge"].add(nxt)
-                    grid[i][j] = -1
-        else:
-            candidates = remaining["inner"]
-            for nxt in candidates:
-                if valid_candidate(i, j, nxt):
-                    grid[i][j] = nxt
-                    remaining["inner"].remove(nxt)
-                    ni, nj = next_coords(i, j)
-                    result = backtrack(ni, nj, remaining)
-                    if result:
-                        return True 
-                    remaining["inner"].add(nxt)
-                    grid[i][j] = -1
-
-        return False
-
-    backtrack(0, 0, types)
-
-    return grid[n // 2][n // 2]
+    return lookup("SHOVEL") 
 
 if __name__ == "__main__":
     sys.setrecursionlimit(5000)
