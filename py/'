@@ -1,0 +1,40 @@
+import sys
+
+def parse_input(filename: str) -> tuple[
+    str, int, int
+]:
+    seed = ""
+    start = 0
+    length = 0
+    with open(filename, 'r') as f:
+        for i, line in enumerate(f.readlines()):
+            try:
+                _, value = line.strip().split()
+                if i == 0:
+                    seed = value
+                elif i == 1:
+                    start = int(value)
+                elif i == 2:
+                    length = int(value)
+            except:
+                continue
+
+    return seed, start, length
+
+def solve() -> str:
+    seed, start, length = parse_input("../inputs/test.txt")
+
+    curr = seed 
+    i = 1
+    while len(curr) < start + length:
+        slice_start = i - 1
+        slice = curr[slice_start : slice_start + i]
+
+        curr = curr + slice[::-1]
+
+    return curr[start : start + length]
+
+if __name__ == "__main__":
+    sys.setrecursionlimit(5000)
+    print(solve())
+
