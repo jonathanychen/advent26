@@ -8,9 +8,11 @@ def parse_input(filename: str) -> str:
             data += line.strip()
     return data
 
-# Fun problem! overall idea is to find all indices of required characters,
-# and then try increasingly longer sequences of instructions to see if any 
-# relative positions overlap. 
+"""
+Fun problem! overall idea is to find all indices of required characters,
+and then try increasingly longer sequences of instructions to see if any 
+relative positions overlap. 
+"""
 def solve() -> int:
     barcode: str = parse_input("../inputs/4.txt")
     count: int = 0
